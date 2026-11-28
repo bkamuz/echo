@@ -26,7 +26,8 @@ public sealed class GigaAmMultilingualV2Tests
         var spec = ModelRegistry.SpecForEngine("gigaam_multilingual_v2", "small", "e2e");
         Assert.NotNull(spec);
         Assert.Equal("gigaam-multilingual-v2-ort", spec!.Id);
-        Assert.Equal(ModelRegistry.GigaAmMultilingualV2HfRepo, spec.RepoId);
+        Assert.Equal(ModelRegistry.GigaAmMultilingualV2Repo, spec.RepoId);
+        Assert.Equal(ModelRegistry.GigaAmMultilingualV2ReleaseTag, spec.GitHubReleaseTag);
     }
 
     [Fact]
@@ -39,6 +40,8 @@ public sealed class GigaAmMultilingualV2Tests
             File.WriteAllText(Path.Combine(dir, "multilingual_v2_rnnt_e2e_vocab.txt"), "a");
             File.WriteAllText(Path.Combine(dir, "multilingual_v2_rnnt_advance.onnx"), "a");
             File.WriteAllText(Path.Combine(dir, "multilingual_v2_rnnt_encoder.int8.onnx"), "a");
+            File.WriteAllText(Path.Combine(dir, "multilingual_v2_rnnt_preprocessor.onnx"), "a");
+            File.WriteAllText(Path.Combine(dir, "multilingual_v2_rnnt_preprocessor.onnx.data"), "a");
             Assert.True(ModelRegistry.IsGigaAmMultilingualV2Downloaded(dir));
         }
         finally

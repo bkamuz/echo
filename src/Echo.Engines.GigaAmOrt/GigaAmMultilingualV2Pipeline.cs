@@ -14,22 +14,30 @@ public sealed class GigaAmMultilingualV2Pipeline : IDisposable
     public const int MaxPcmSamples = SampleRate * 20;
     public const int E2eHeadIndex = 0;
 
-    private readonly InferenceSession? _preprocessor;
+    private readonly InferenceSession _preprocessor;
     private readonly InferenceSession _encoder;
     private readonly InferenceSession _advance;
     private readonly GigaAmE2eVocab _vocab;
     private readonly bool _encoderUsesLanguageVector;
     private readonly string _featuresInputName;
     private readonly string _lengthInputName;
+    private readonly string _preWaveInputName;
+    private readonly string _preWaveLengthInputName;
+    private readonly string _preFeaturesOutputName;
+    private readonly string _preFeatureLengthOutputName;
 
     private GigaAmMultilingualV2Pipeline(
-        InferenceSession? preprocessor,
+        InferenceSession preprocessor,
         InferenceSession encoder,
         InferenceSession advance,
         GigaAmE2eVocab vocab,
         bool encoderUsesLanguageVector,
         string featuresInputName,
-        string lengthInputName)
+        string lengthInputName,
+        string preWaveInputName,
+        string preWaveLengthInputName,
+        string preFeaturesOutputName,
+        string preFeatureLengthOutputName)
     {
         _preprocessor = preprocessor;
         _encoder = encoder;
@@ -38,23 +46,24 @@ public sealed class GigaAmMultilingualV2Pipeline : IDisposable
         _encoderUsesLanguageVector = encoderUsesLanguageVector;
         _featuresInputName = featuresInputName;
         _lengthInputName = lengthInputName;
+        _preWaveInputName = preWaveInputName;
+        _preWaveLengthInputName = preWaveLengthInputName;
+        _preFeaturesOutputName = preFeaturesOutputName;
+        _preFeatureLengthOutputName = preFeatureLengthOutputName;
     }
 
     public static GigaAmMultilingualV2Pipeline Load(string modelDir, ILogger? logger = null)
     {
         var preprocessorPath = Path.Combine(modelDir, GigaAmMultilingualV2Files.Preprocessor);
         InferenceSession? preprocessor = null;
-        if (File.Exists(preprocessorPath))
+        if (!File.Exists(preprocessorPath))
         {
-            preprocessor = CreateCpuSession(preprocessorPath);
-            logger?.LogInformation("GigaAM v2 preprocessor ONNX loaded");
+            throw new FileNotFoundException(
+                $"GigaAM v2 requires official preprocessor ONNX ({GigaAmMultilingualV2Files.Preprocessor}).");
         }
-        else
-        {
-            logger?.LogInformation(
-                "GigaAM v2 preprocessor ONNX missing; using managed log-mel (export package with {File} for best parity)",
-                GigaAmMultilingualV2Files.Preprocessor);
-        }
+
+        preprocessor = CreateCpuSession(preprocessorPath);
+        logger?.LogInformation("GigaAM v2 preprocessor ONNX loaded");
 
         var encoderPath = ResolveEncoderPath(modelDir);
         var advancePath = Path.Combine(modelDir, GigaAmMultilingualV2Files.Advance);
@@ -63,6 +72,11 @@ public sealed class GigaAmMultilingualV2Pipeline : IDisposable
         var encoder = CreateCpuSession(encoderPath);
         var advance = CreateCpuSession(advancePath);
         var vocab = GigaAmE2eVocab.Load(vocabPath);
+
+        var preWave = ResolveInputName(preprocessor, "waveforms", "input_signal");
+        var preWaveLen = ResolveInputName(preprocessor, "waveforms_lens", "length");
+        var preFeat = ResolveOutputName(preprocessor, "features", "log");
+        var preFeatLen = ResolvePreprocessorLengthOutput(preprocessor);
 
         var encoderInputs = encoder.InputMetadata.Keys.ToHashSet(StringComparer.Ordinal);
         var usesLanguage = encoderInputs.Contains("language_vector");
@@ -82,7 +96,11 @@ public sealed class GigaAmMultilingualV2Pipeline : IDisposable
             vocab,
             usesLanguage,
             featuresName,
-            lengthName);
+            lengthName,
+            preWave,
+            preWaveLen,
+            preFeat,
+            preFeatLen);
     }
 
     public string Transcribe(IReadOnlyList<float> samples, int sampleRate, string? languageHint, ILogger? logger = null)
@@ -130,14 +148,28 @@ public sealed class GigaAmMultilingualV2Pipeline : IDisposable
                 new DenseTensor<long>(new[] { encodedLen }, [1])),
         ]);
 
-        var tokensTensor = advanceOut.First(r => r.Name == "tokens").AsTensor<int>();
-        return DetokenizeE2e(tokensTensor, encodedLen);
+        var tokensValue = advanceOut.First(r => r.Name == "tokens").Value;
+        return tokensValue switch
+        {
+            Tensor<long> longTokens => DetokenizeE2e(longTokens, encodedLen),
+            Tensor<int> intTokens => DetokenizeE2e(intTokens, encodedLen),
+            _ => throw new InvalidOperationException("Advance output tokens has unexpected type."),
+        };
+    }
+
+    private string DetokenizeE2e(Tensor<long> tokens, long encodedLen)
+    {
+        return DetokenizeE2eCore(tokens.ToArray(), tokens.Dimensions.ToArray(), encodedLen);
     }
 
     private string DetokenizeE2e(Tensor<int> tokens, long encodedLen)
     {
+        return DetokenizeE2eCore(tokens.ToArray().Select(static v => (long)v).ToArray(), tokens.Dimensions.ToArray(), encodedLen);
+    }
+
+    private string DetokenizeE2eCore(long[] flat, int[] dims, long encodedLen)
+    {
         _ = encodedLen;
-        var dims = tokens.Dimensions.ToArray();
         if (dims.Length != 3)
         {
             throw new InvalidOperationException($"Unexpected advance tokens rank: {dims.Length}");
@@ -151,7 +183,6 @@ public sealed class GigaAmMultilingualV2Pipeline : IDisposable
             throw new InvalidOperationException($"Unexpected advance token shape: [{string.Join(',', dims)}]");
         }
 
-        var flat = tokens.ToArray();
         var ids = new List<int>(steps);
         for (var step = 0; step < steps; step++)
         {
@@ -159,7 +190,7 @@ public sealed class GigaAmMultilingualV2Pipeline : IDisposable
             var token = flat[index];
             if (token >= 0)
             {
-                ids.Add(token);
+                ids.Add((int)token);
             }
         }
 
@@ -168,35 +199,28 @@ public sealed class GigaAmMultilingualV2Pipeline : IDisposable
 
     private (float[] Features, int FrameCount) ComputeFeatures(float[] pcm)
     {
-        if (_preprocessor is not null)
+        var waveforms = new DenseTensor<float>(pcm, [1, pcm.Length]);
+        var waveformsLens = new DenseTensor<long>(new[] { (long)pcm.Length }, [1]);
+        using var preOut = _preprocessor.Run([
+            NamedOnnxValue.CreateFromTensor(_preWaveInputName, waveforms),
+            NamedOnnxValue.CreateFromTensor(_preWaveLengthInputName, waveformsLens),
+        ]);
+
+        var featureTensor = preOut.First(r => r.Name == _preFeaturesOutputName).AsTensor<float>();
+        var features = featureTensor.ToArray();
+        var lengthValue = preOut.First(r => r.Name == _preFeatureLengthOutputName);
+        var frames = lengthValue.Value switch
         {
-            var waveforms = new DenseTensor<float>(pcm, [1, pcm.Length]);
-            var waveformsLens = new DenseTensor<long>(new[] { (long)pcm.Length }, [1]);
-            using var preOut = _preprocessor.Run([
-                NamedOnnxValue.CreateFromTensor("waveforms", waveforms),
-                NamedOnnxValue.CreateFromTensor("waveforms_lens", waveformsLens),
-            ]);
-
-            var featureName = preOut.Any(r => r.Name == "features")
-                ? "features"
-                : preOut.First().Name;
-            var lenName = preOut.Any(r => r.Name == "features_lens")
-                ? "features_lens"
-                : "feature_lengths";
-
-            var features = preOut.First(r => r.Name == featureName).AsTensor<float>().ToArray();
-            var lens = preOut.First(r => r.Name == lenName).AsEnumerable<long>().FirstOrDefault();
-            var frames = (int)Math.Clamp(lens, 0, int.MaxValue);
-            if (frames == 0)
-            {
-                var dims = preOut.First(r => r.Name == featureName).AsTensor<float>().Dimensions;
-                frames = dims.Length > 2 ? dims[2] : 0;
-            }
-
-            return (features, frames);
+            Tensor<long> longTensor => (int)Math.Clamp(longTensor.ToArray().FirstOrDefault(), 0, int.MaxValue),
+            Tensor<int> intTensor => (int)Math.Clamp(intTensor.ToArray().FirstOrDefault(), 0, int.MaxValue),
+            _ => 0,
+        };
+        if (frames == 0 && featureTensor.Dimensions.Length > 2)
+        {
+            frames = featureTensor.Dimensions[2];
         }
 
-        return GigaAmLogMel.Compute(pcm);
+        return (features, frames);
     }
 
     private IDisposableReadOnlyCollection<DisposableNamedOnnxValue> RunEncoder(
@@ -269,6 +293,61 @@ public sealed class GigaAmMultilingualV2Pipeline : IDisposable
         return padded;
     }
 
+    private static string ResolveInputName(InferenceSession session, params string[] preferred)
+    {
+        foreach (var name in preferred)
+        {
+            if (session.InputMetadata.ContainsKey(name))
+            {
+                return name;
+            }
+        }
+
+        return session.InputMetadata.Keys.First();
+    }
+
+    private static string ResolveOutputName(InferenceSession session, params string[] preferred)
+    {
+        foreach (var name in preferred)
+        {
+            if (session.OutputMetadata.ContainsKey(name))
+            {
+                return name;
+            }
+        }
+
+        return session.OutputMetadata.Keys.First();
+    }
+
+    private static string ResolvePreprocessorLengthOutput(InferenceSession session)
+    {
+        foreach (var name in new[] { "features_lens", "feature_lengths", "length" })
+        {
+            if (session.OutputMetadata.ContainsKey(name))
+            {
+                return name;
+            }
+        }
+
+        foreach (var key in session.OutputMetadata.Keys)
+        {
+            if (key.StartsWith("add", StringComparison.Ordinal))
+            {
+                return key;
+            }
+        }
+
+        foreach (var (name, meta) in session.OutputMetadata)
+        {
+            if (meta.IsTensor && meta.Dimensions.Length <= 1)
+            {
+                return name;
+            }
+        }
+
+        return session.OutputMetadata.Keys.Last();
+    }
+
     private static InferenceSession CreateCpuSession(string path)
     {
         var options = new SessionOptions
@@ -282,7 +361,7 @@ public sealed class GigaAmMultilingualV2Pipeline : IDisposable
 
     public void Dispose()
     {
-        _preprocessor?.Dispose();
+        _preprocessor.Dispose();
         _encoder.Dispose();
         _advance.Dispose();
     }

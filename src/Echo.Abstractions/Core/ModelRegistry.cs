@@ -21,9 +21,6 @@ public static class ModelRegistry
     public const string GigaAmMultilingualV2ReleaseTag = "gigaam-multilingual-v2-ort";
     public const string GigaAmMultilingualV2Prefix = "multilingual_v2_rnnt";
 
-    /// <summary>HF mirror until the Echo GitHub release assets are published.</summary>
-    public const string GigaAmMultilingualV2HfRepo = "DonYin/gigaam-multilingual-v2-onnx";
-
     public static IReadOnlyList<string> WhisperSizes { get; } =
         ["tiny", "base", "small", "medium", "large-v3", "large-v3-turbo"];
 
@@ -79,6 +76,7 @@ public static class ModelRegistry
         $"{GigaAmMultilingualV2Prefix}_advance.onnx",
         $"{GigaAmMultilingualV2Prefix}_e2e_vocab.txt",
         $"{GigaAmMultilingualV2Prefix}_preprocessor.onnx",
+        $"{GigaAmMultilingualV2Prefix}_preprocessor.onnx.data",
     ];
 
     /// <summary>sherpa-onnx file prefix inside csukuangfj/sherpa-onnx-whisper-{prefix}.</summary>
@@ -307,9 +305,10 @@ public static class ModelRegistry
         Id: "gigaam-multilingual-v2-ort",
         Title: "GigaAM Multilingual v2 e2e",
         Engine: "gigaam_multilingual_v2",
-        RepoId: GigaAmMultilingualV2HfRepo,
+        RepoId: GigaAmMultilingualV2Repo,
         LocalDir: AppPaths.GigaAmMultilingualV2Dir,
-        AllowPatterns: GigaAmMultilingualV2AllowPatterns);
+        AllowPatterns: GigaAmMultilingualV2AllowPatterns,
+        GitHubReleaseTag: GigaAmMultilingualV2ReleaseTag);
 
     public static bool IsGigaAmMultilingualV2Downloaded(string dir)
     {
@@ -320,10 +319,14 @@ public static class ModelRegistry
 
         var vocab = Path.Combine(dir, $"{GigaAmMultilingualV2Prefix}_e2e_vocab.txt");
         var advance = Path.Combine(dir, $"{GigaAmMultilingualV2Prefix}_advance.onnx");
+        var preprocessor = Path.Combine(dir, $"{GigaAmMultilingualV2Prefix}_preprocessor.onnx");
+        var preprocessorData = Path.Combine(dir, $"{GigaAmMultilingualV2Prefix}_preprocessor.onnx.data");
         var int8 = Path.Combine(dir, $"{GigaAmMultilingualV2Prefix}_encoder.int8.onnx");
         var fp32 = Path.Combine(dir, $"{GigaAmMultilingualV2Prefix}_encoder.onnx");
         return File.Exists(vocab)
             && File.Exists(advance)
+            && File.Exists(preprocessor)
+            && File.Exists(preprocessorData)
             && (File.Exists(int8) || File.Exists(fp32));
     }
 

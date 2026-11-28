@@ -18,18 +18,16 @@ if (-not $ArtifactsDir) {
 $required = @(
     "multilingual_v2_rnnt_encoder.int8.onnx",
     "multilingual_v2_rnnt_advance.onnx",
-    "multilingual_v2_rnnt_e2e_vocab.txt"
+    "multilingual_v2_rnnt_e2e_vocab.txt",
+    "multilingual_v2_rnnt_preprocessor.onnx",
+    "multilingual_v2_rnnt_preprocessor.onnx.data"
 )
 foreach ($name in $required) {
     $f = Join-Path $ArtifactsDir $name
     if (-not (Test-Path $f)) { throw "Missing artifact: $f" }
 }
 
-$optional = Join-Path $ArtifactsDir "multilingual_v2_rnnt_preprocessor.onnx"
 $assets = $required | ForEach-Object { Join-Path $ArtifactsDir $_ }
-if (Test-Path $optional) {
-    $assets += $optional
-}
 
 $notes = @"
 ONNX Runtime bundle for GigaAM-Multilingual-v2 (RNN-T **e2e** head, 21 languages).
@@ -40,7 +38,7 @@ Files:
 - ``multilingual_v2_rnnt_encoder.int8.onnx`` (~781 MB)
 - ``multilingual_v2_rnnt_advance.onnx`` (greedy RNN-T loop, e2e + raw heads)
 - ``multilingual_v2_rnnt_e2e_vocab.txt``
-- ``multilingual_v2_rnnt_preprocessor.onnx`` (optional; Echo falls back to managed log-mel)
+- ``multilingual_v2_rnnt_preprocessor.onnx`` (log-mel; required for Echo)
 "@
 
 $existing = gh release view $Tag --repo $Repo 2>$null
@@ -50,7 +48,7 @@ if ($LASTEXITCODE -eq 0) {
 }
 else {
     Write-Host "Creating release $Tag"
-    gh release create $Tag @assets --repo $Repo --title "GigaAM Multilingual v2 ORT (e2e)" --notes $notes
+    gh release create $Tag @assets --repo $Repo --title "GigaAM Multilingual v2 ORT (e2e)" --notes $notes --prerelease
 }
 
 Write-Host "Published: https://github.com/$Repo/releases/tag/$Tag"
