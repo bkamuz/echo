@@ -43,6 +43,7 @@ public static class AppPaths
     public static string GigaAmDir => Path.Combine(ModelsDir, "gigaam-v3");
     public static string GigaAmMultilingualDir => Path.Combine(ModelsDir, "gigaam-multilingual");
     public static string GigaAmMultilingualLargeDir => Path.Combine(ModelsDir, "gigaam-multilingual-large");
+    public static string GigaAmMultilingualV2Dir => Path.Combine(ModelsDir, "gigaam-multilingual-v2-ort");
     public static string OmnilingualDir => Path.Combine(ModelsDir, "omnilingual-300m");
     public static string DirectMlDir => Path.Combine(BaseDir, "directml");
     public static string NpuDir => Path.Combine(BaseDir, "qnn");

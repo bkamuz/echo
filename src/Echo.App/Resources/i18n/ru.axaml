@@ -61,6 +61,8 @@
 
   <!-- Engine / device / input options -->
   <sys:String x:Key="Loc.Engine.GigaAm">GigaAM (русский)</sys:String>
+  <sys:String x:Key="Loc.Engine.GigaAmMultilingualV2">GigaAM Multilingual v2 (21 язык)</sys:String>
+  <sys:String x:Key="Loc.Settings.GigaAmMultilingualV2Hint">ONNX RNN-T с пунктуацией (e2e). Только CPU. Язык: auto, ru или en. Загрузка ~805 МБ (int8 encoder).</sys:String>
   <sys:String x:Key="Loc.Engine.Whisper">Whisper (мультиязычный)</sys:String>
   <sys:String x:Key="Loc.Engine.Omnilingual">Omnilingual (1600 языков)</sys:String>
   <sys:String x:Key="Loc.Engine.ParakeetNpu">Parakeet NPU (эксперимент)</sys:String>

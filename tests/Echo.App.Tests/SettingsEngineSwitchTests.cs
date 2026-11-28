@@ -20,7 +20,8 @@ namespace echo.App.Tests;
 /// </summary>
 public sealed class SettingsEngineSwitchTests : IDisposable
 {
-    private static readonly string[] AllEngines = ["gigaam", "whisper", "omnilingual", "parakeet_npu"];
+    private static readonly string[] AllEngines =
+        ["gigaam", "gigaam_multilingual_v2", "whisper", "omnilingual", "parakeet_npu"];
     private readonly string _configRoot;
     private readonly string? _previousXdg;
 

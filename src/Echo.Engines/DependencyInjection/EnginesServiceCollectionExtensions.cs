@@ -25,6 +25,12 @@ public static class EnginesServiceCollectionExtensions
             Factory = sp => new Omnilingual.OmnilingualEngine(
                 sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Omnilingual.OmnilingualEngine>>()),
         });
+        services.AddSingleton(new EngineRegistration
+        {
+            EngineId = "gigaam_multilingual_v2",
+            Factory = sp => new GigaAmOrt.GigaAmMultilingualV2Engine(
+                sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<GigaAmOrt.GigaAmMultilingualV2Engine>>()),
+        });
         return services;
     }
 }

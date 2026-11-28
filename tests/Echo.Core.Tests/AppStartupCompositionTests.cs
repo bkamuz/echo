@@ -58,6 +58,7 @@ public class AppStartupCompositionTests
         var registry = provider.GetRequiredService<ITranscriptionEngineRegistry>();
 
         Assert.Contains("gigaam", registry.RegisteredEngineIds);
+        Assert.Contains("gigaam_multilingual_v2", registry.RegisteredEngineIds);
         Assert.Contains("omnilingual", registry.RegisteredEngineIds);
     }
 
