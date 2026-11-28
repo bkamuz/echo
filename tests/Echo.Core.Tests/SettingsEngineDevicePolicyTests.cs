@@ -6,9 +6,12 @@ namespace echo.Core.Tests;
 public sealed class SettingsEngineDevicePolicyTests
 {
     private static readonly string[] UiEngineOrder =
-        ["gigaam", "whisper", "omnilingual", "parakeet_npu"];
+        ["gigaam", "gigaam_multilingual_v2", "whisper", "omnilingual", "parakeet_npu"];
 
     [Theory]
+    [InlineData("gigaam_multilingual_v2", ExecutionProviderResolver.NpuDevice, false)]
+    [InlineData("gigaam_multilingual_v2", ExecutionProviderResolver.DirectMlDevice, false)]
+    [InlineData("gigaam_multilingual_v2", ExecutionProviderResolver.CpuDevice, true)]
     [InlineData("gigaam", ExecutionProviderResolver.NpuDevice, false)]
     [InlineData("whisper", ExecutionProviderResolver.NpuDevice, false)]
     [InlineData("omnilingual", ExecutionProviderResolver.NpuDevice, false)]
@@ -41,6 +44,7 @@ public sealed class SettingsEngineDevicePolicyTests
             UiEngineOrder,
             ExecutionProviderResolver.CpuDevice);
         Assert.Equal(UiEngineOrder, filtered);
+        Assert.Contains("gigaam_multilingual_v2", filtered);
     }
 
     [Fact]
@@ -50,6 +54,7 @@ public sealed class SettingsEngineDevicePolicyTests
             UiEngineOrder,
             ExecutionProviderResolver.DirectMlDevice);
         Assert.Equal(["gigaam", "omnilingual"], filtered);
+        Assert.DoesNotContain("gigaam_multilingual_v2", filtered);
     }
 
     [Theory]

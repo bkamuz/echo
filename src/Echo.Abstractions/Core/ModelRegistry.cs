@@ -16,6 +16,14 @@ public static class ModelRegistry
     public const string GigaAmMultilingualLargeRepo = "fussraider/GigaAM-Multilingual-sherpa-onnx-ctc";
     public const string GigaAmMultilingualLargePrefix = "gigaam_multilingual_large_ctc";
 
+    /// <summary>Published ORT bundle for GigaAM-Multilingual-v2 (e2e RNN-T). See release <c>gigaam-multilingual-v2-ort</c>.</summary>
+    public const string GigaAmMultilingualV2Repo = "bkamuz/echo";
+    public const string GigaAmMultilingualV2ReleaseTag = "gigaam-multilingual-v2-ort";
+    public const string GigaAmMultilingualV2Prefix = "multilingual_v2_rnnt";
+
+    /// <summary>HF mirror until the Echo GitHub release assets are published.</summary>
+    public const string GigaAmMultilingualV2HfRepo = "DonYin/gigaam-multilingual-v2-onnx";
+
     public static IReadOnlyList<string> WhisperSizes { get; } =
         ["tiny", "base", "small", "medium", "large-v3", "large-v3-turbo"];
 
@@ -62,6 +70,15 @@ public static class ModelRegistry
         $"{GigaAmMultilingualLargePrefix}_int8.onnx",
         $"{GigaAmMultilingualLargePrefix}.onnx",
         $"{GigaAmMultilingualLargePrefix}_tokens.txt",
+    ];
+
+    public static IReadOnlyList<string> GigaAmMultilingualV2AllowPatterns { get; } =
+    [
+        $"{GigaAmMultilingualV2Prefix}_encoder.int8.onnx",
+        $"{GigaAmMultilingualV2Prefix}_encoder.onnx",
+        $"{GigaAmMultilingualV2Prefix}_advance.onnx",
+        $"{GigaAmMultilingualV2Prefix}_e2e_vocab.txt",
+        $"{GigaAmMultilingualV2Prefix}_preprocessor.onnx",
     ];
 
     /// <summary>sherpa-onnx file prefix inside csukuangfj/sherpa-onnx-whisper-{prefix}.</summary>
@@ -286,6 +303,30 @@ public static class ModelRegistry
             ? ResolveGigaAmCtc(dir, variant) is not null
             : ResolveGigaAmBundle(dir, variant) is not null;
 
+    public static ModelSpec GigaAmMultilingualV2Spec() => new(
+        Id: "gigaam-multilingual-v2-ort",
+        Title: "GigaAM Multilingual v2 e2e",
+        Engine: "gigaam_multilingual_v2",
+        RepoId: GigaAmMultilingualV2HfRepo,
+        LocalDir: AppPaths.GigaAmMultilingualV2Dir,
+        AllowPatterns: GigaAmMultilingualV2AllowPatterns);
+
+    public static bool IsGigaAmMultilingualV2Downloaded(string dir)
+    {
+        if (!Directory.Exists(dir))
+        {
+            return false;
+        }
+
+        var vocab = Path.Combine(dir, $"{GigaAmMultilingualV2Prefix}_e2e_vocab.txt");
+        var advance = Path.Combine(dir, $"{GigaAmMultilingualV2Prefix}_advance.onnx");
+        var int8 = Path.Combine(dir, $"{GigaAmMultilingualV2Prefix}_encoder.int8.onnx");
+        var fp32 = Path.Combine(dir, $"{GigaAmMultilingualV2Prefix}_encoder.onnx");
+        return File.Exists(vocab)
+            && File.Exists(advance)
+            && (File.Exists(int8) || File.Exists(fp32));
+    }
+
     public static ModelSpec ParakeetNpuSpec() => new(
         Id: "parakeet-npu-htp",
         Title: "Parakeet TDT 0.6B (HTP)",
@@ -327,6 +368,7 @@ public static class ModelRegistry
             "omnilingual" => OmnilingualSpec(),
             "parakeet_npu" => ParakeetNpuSpec(),
             "whisper_npu" => WhisperNpuSpec(),
+            "gigaam_multilingual_v2" => GigaAmMultilingualV2Spec(),
             _ => null,
         };
 

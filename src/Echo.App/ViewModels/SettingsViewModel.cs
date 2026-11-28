@@ -29,7 +29,8 @@ public sealed record UiLanguageChoice(string Code, string Label)
 
 public partial class SettingsViewModel : ObservableObject
 {
-    private static readonly string[] BaseEngineIds = ["gigaam", "whisper", "omnilingual", "parakeet_npu", "whisper_npu"];
+    private static readonly string[] BaseEngineIds =
+        ["gigaam", "gigaam_multilingual_v2", "whisper", "omnilingual", "parakeet_npu", "whisper_npu"];
 
     private readonly DictationCoordinator _coordinator;
     private readonly IAudioCapture _audio;
@@ -176,11 +177,12 @@ public partial class SettingsViewModel : ObservableObject
     public IReadOnlyList<AudioDeviceInfo> InputDevices => _audio.ListInputDevices();
 
     public bool IsGigaAm => Engine == "gigaam";
+    public bool IsGigaAmMultilingualV2 => Engine == "gigaam_multilingual_v2";
     public bool IsWhisper => Engine == "whisper";
     public bool IsOmnilingual => Engine == "omnilingual";
     public bool IsParakeetNpu => Engine == "parakeet_npu";
     public bool IsDeviceVisible =>
-        Engine is not "whisper"
+        Engine is not ("whisper" or "gigaam_multilingual_v2")
         && (Engine is not ("parakeet_npu" or "whisper_npu") || _npuAvailability.IsLikelyPlatform);
     partial void OnIsApplyingChanged(bool value) => OnPropertyChanged(nameof(IsSettingsEnabled));
 
@@ -200,6 +202,7 @@ public partial class SettingsViewModel : ObservableObject
     partial void OnEngineChanged(string value)
     {
         OnPropertyChanged(nameof(IsGigaAm));
+        OnPropertyChanged(nameof(IsGigaAmMultilingualV2));
         OnPropertyChanged(nameof(IsWhisper));
         OnPropertyChanged(nameof(IsOmnilingual));
         OnPropertyChanged(nameof(IsParakeetNpu));
@@ -684,6 +687,7 @@ public partial class SettingsViewModel : ObservableObject
     private string GetEngineDisplayName(string id) => id switch
     {
         "gigaam" => _loc.Get("Loc.Engine.GigaAm"),
+        "gigaam_multilingual_v2" => _loc.Get("Loc.Engine.GigaAmMultilingualV2"),
         "whisper" => _loc.Get("Loc.Engine.Whisper"),
         "omnilingual" => _loc.Get("Loc.Engine.Omnilingual"),
         "parakeet_npu" => _loc.Get("Loc.Engine.ParakeetNpu"),

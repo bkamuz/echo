@@ -9,7 +9,7 @@ Fully offline: audio is recognized on your machine and pasted into the active wi
 ## Features
 
 - **Works in any app** — global push-to-talk hotkey (default `Ctrl+Win`, configurable, e.g. `Win+Alt`); text is pasted at the cursor.
-- **Several offline engines** — GigaAM (Russian), Whisper (multilingual), Omnilingual (1600 languages), Parakeet.
+- **Several offline engines** — GigaAM (Russian), GigaAM Multilingual v2 (21 languages, punctuation), Whisper (multilingual), Omnilingual (1600 languages), Parakeet.
 - **NPU acceleration on Snapdragon** (Windows on ARM) — Parakeet and Whisper Turbo run on the Qualcomm NPU. [Details](docs/npu-qnn-win-arm64.md)
 - **GPU acceleration** via DirectML on Windows for GigaAM and Omnilingual. [Details](docs/gpu-directml.md)
 - **Voice cleanup** — built-in noise suppression (FastEnhancer) before recognition.
@@ -42,6 +42,7 @@ Linux: tested on Ubuntu GNOME (Wayland); X11 works too. Some setups need extra t
 | Engine | Languages | CPU | GPU (DirectML) | NPU (Snapdragon) |
 |---|---|:-:|:-:|:-:|
 | GigaAM v3 | Russian (default) | ✓ | ✓ | |
+| GigaAM Multilingual v2 (e2e ONNX) | 21 languages | ✓ | | |
 | Whisper (tiny … large-v3-turbo) | Multilingual | ✓ | | |
 | Whisper Turbo (NPU) | Multilingual | | | ✓ |
 | Omnilingual ASR | 1600 languages | ✓ | ✓ | |

@@ -21,6 +21,10 @@ public static class SettingsEngineDevicePolicy
             ExecutionProviderResolver.CpuDevice,
             ExecutionProviderResolver.DirectMlDevice,
         },
+        ["gigaam_multilingual_v2"] = new(StringComparer.Ordinal)
+        {
+            ExecutionProviderResolver.CpuDevice,
+        },
         ["whisper"] = new(StringComparer.Ordinal)
         {
             ExecutionProviderResolver.CpuDevice,

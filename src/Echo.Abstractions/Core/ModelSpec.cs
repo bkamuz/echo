@@ -24,6 +24,7 @@ public sealed record ModelSpec(
             "whisper" => ModelRegistry.IsWhisperDownloaded(ModelRegistry.WhisperSizeFromSpecId(Id)),
             "parakeet_npu" => IsParakeetNpuDownloaded(),
             "whisper_npu" => ModelRegistry.IsWhisperNpuDownloaded(LocalDir),
+            "gigaam_multilingual_v2" => ModelRegistry.IsGigaAmMultilingualV2Downloaded(LocalDir),
             _ => Directory.EnumerateFiles(LocalDir).Any(),
         };
     }

@@ -40,6 +40,7 @@ public static class EngineDisplayNames
             "omnilingual" => $"Omnilingual ASR 300M ({device})",
             "parakeet_npu" => "Parakeet NPU (experimental)",
             "whisper_npu" => "Whisper Turbo (NPU)",
+            "gigaam_multilingual_v2" => $"GigaAM Multilingual v2 e2e ({device})",
             _ => engineId,
         };
 

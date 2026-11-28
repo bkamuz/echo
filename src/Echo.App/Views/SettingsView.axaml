@@ -118,6 +118,15 @@
                             HorizontalAlignment="Stretch"/>
                 </StackPanel>
 
+                <StackPanel Grid.Column="0"
+                            Classes="settings-field"
+                            IsVisible="{Binding IsGigaAmMultilingualV2}">
+                  <TextBlock Classes="field-label" Text="{DynamicResource Loc.Settings.SttLanguage}"/>
+                  <ComboBox ItemsSource="{Binding Languages}"
+                            SelectedItem="{Binding Language}"
+                            HorizontalAlignment="Stretch"/>
+                </StackPanel>
+
                 <StackPanel Grid.Column="1" Classes="settings-field">
                   <TextBlock Classes="field-label" Text="{DynamicResource Loc.Settings.Engine}"/>
                   <ComboBox ItemsSource="{Binding EngineOptions}"
@@ -207,6 +216,11 @@
                          IsVisible="{Binding IsWhisper}"
                          FontSize="11"
                          TextTrimming="CharacterEllipsis"
+                         Foreground="{DynamicResource TextSecondaryBrush}"/>
+              <TextBlock Text="{DynamicResource Loc.Settings.GigaAmMultilingualV2Hint}"
+                         IsVisible="{Binding IsGigaAmMultilingualV2}"
+                         FontSize="11"
+                         TextWrapping="Wrap"
                          Foreground="{DynamicResource TextSecondaryBrush}"/>
             </StackPanel>
           </DockPanel>
